@@ -11,6 +11,7 @@
 | [spaceproxy](plugins/spaceproxy) | base | Держит в конфиге прокси из аккаунта spaceproxy.net: добавляет активные (уже добавленный руками прокси с тем же адресом забирает себе), убирает истёкшие и удалённые, продлевает со своей страницы |
 | [proxy6](plugins/proxy6) | base | Держит в конфиге прокси из аккаунта proxy6.net: добавляет активные (уже добавленный руками прокси с тем же адресом забирает себе), убирает истёкшие и удалённые, продлевает со своей страницы |
 | [proxys](plugins/proxys) | base | Держит в конфиге прокси из аккаунта proxys.io (каждый IP заказа — отдельный прокси): добавляет активные (уже добавленный руками прокси с тем же адресом забирает себе), убирает истёкшие и удалённые, продлевает заказы со своей страницы |
+| [proxy-store](plugins/proxy-store) | base | Синхронизирует серверные прокси из [API v2](https://proxy-store.com/en/api-docs), показывает баланс и стоимость продления выбранных прокси на 30 дней. Мобильные, резидентские и публичные подписки не затрагивает. |
 
 ## Установка
 
@@ -56,7 +57,7 @@ GOOS=wasip1 GOARCH=wasm go get github.com/Crasher69/fairway/plugin-sdk@main
 (файлы с вызовами SDK помечены `//go:build wasip1`):
 
 ```
-go test ./internal/... ./plugins/spaceproxy/ ./plugins/proxy6/ ./plugins/proxys/
+go test ./internal/... ./plugins/spaceproxy/ ./plugins/proxy6/ ./plugins/proxys/ ./plugins/proxy-store/
 ```
 
 ## Новый плагин
