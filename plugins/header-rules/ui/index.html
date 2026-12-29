@@ -1,0 +1,252 @@
+<!doctype html>
+<meta charset="utf-8">
+<style>
+  :root { font:14px/1.5 system-ui,sans-serif; --accent:#176645; --line:#80898750; --soft:#8089870d; --bad:#bc3232; }
+  :root[data-theme=dark] { --accent:#71d7ab; --bad:#ff9e99; }
+  * { box-sizing:border-box }
+  body { margin:0; padding:20px; color:CanvasText }
+  [hidden] { display:none!important }
+  .bar, .buttons { display:flex; flex-wrap:wrap; align-items:center; gap:8px }
+  .bar b { font-size:17px }
+  .grow { flex:1 }
+  button, input, select, textarea { font:inherit; border:1px solid var(--line); border-radius:7px; background:Canvas; color:inherit; padding:7px 10px; min-width:0 }
+  button { cursor:pointer; font-weight:550; white-space:nowrap }
+  button:hover { border-color:var(--accent); color:var(--accent) }
+  button.main { background:#1e7a54; color:white; border-color:transparent }
+  button:disabled { opacity:.45; cursor:default }
+  button.remove, #note.error { color:var(--bad) }
+  button.move { padding-inline:9px }
+  input[type=checkbox] { width:17px; height:17px; accent-color:#1e7a54; cursor:pointer }
+  p { margin:8px 0; font-size:13px; opacity:.78 }
+  #note { color:var(--accent); margin:6px 0; overflow-wrap:anywhere }
+  form, #jsonBox { background:var(--soft); border:1px solid var(--line); padding:16px; border-radius:10px; margin-top:16px }
+  .grid { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:12px; margin-bottom:16px }
+  label { display:grid; gap:4px; font-size:13px; min-width:0 }
+  label.wide { grid-column:span 2 }
+  #list { overflow:auto; max-height:610px; margin-top:16px }
+  table { width:100%; border-collapse:collapse; text-align:left; font-size:13px }
+  td, th { padding:11px 8px; border-bottom:1px solid var(--line); overflow-wrap:anywhere }
+  th { background:Canvas; position:sticky; top:0; font-weight:600 }
+  th:first-child { white-space:nowrap }
+  td:nth-child(2), td:nth-child(4) { min-width:140px }
+  td:last-child, td:first-child { width:1%; white-space:nowrap }
+  td button { font-size:12px; padding:5px 8px; margin-left:5px }
+  td small { display:block; font-size:12px; opacity:.72; white-space:pre-wrap }
+  td code { font:13px/1.6 ui-monospace,monospace; color:var(--accent) }
+  tr.off td:not(:last-child,:first-child) { opacity:.55 }
+  #empty { padding:22px; text-align:center; border:1px dashed var(--line); border-radius:8px }
+  textarea { width:100%; min-height:200px; font:13px/1.5 monospace; margin-bottom:8px }
+  @media(max-width:850px) { .grid {grid-template-columns:repeat(2,minmax(0,1fr))} body {padding:12px} }
+  @media(max-width:530px) { .grid {grid-template-columns:1fr} label.wide {grid-column:span 1} }
+</style>
+<div class="bar" id="toolbar"></div>
+<p id="help"></p>
+<div id="note" role="status"></div>
+<form hidden id="editor" autocomplete="off">
+  <div class="grid" id="fields"></div>
+  <div class="buttons" id="controls"></div>
+</form>
+<div id="jsonBox" hidden>
+  <textarea id="json" aria-label="JSON" spellcheck="false"></textarea>
+  <div id="jsonActions" class="buttons"></div>
+</div>
+<div id="list"></div>
+<p id="foot"></p>
+<script>
+'use strict';
+const $ = id => document.getElementById(id);
+const tr = (ru,en) => fairway.lang === 'ru' ? ru : en;
+const sides = {request:tr('Запрос','Request'),response:tr('Ответ','Response')};
+const actions = {delete:tr('Удалить','Delete'),set:tr('Задать','Set'),add:tr('Добавить значение','Append')};
+const conditions = {'':tr('Всегда','Always'),present:tr('Есть','Present'),absent:tr('Нет','Absent'),
+  equals:tr('Равно','Equals'),contains:tr('Содержит','Contains')};
+const form = $('editor'), fields = {}, list = $('list');
+let rules = [], counts = [], dirty = false, ready = false, editing = -1;
+function element(parent,tag,text,cls) {
+  const el = document.createElement(tag);
+  if (text !== undefined) el.textContent = text;
+  if (cls) el.className = cls;
+  parent.append(el);
+  return el;
+}
+function note(msg='', error=false) {
+  $('note').textContent = msg;
+  $('note').className = error ? 'error' : '';
+}
+function button(parent,label,fn,cls) {
+  const b = element(typeof parent === 'string' ? $(parent) : parent,'button',label,cls);
+  b.type = 'button';
+  b.onclick = async () => {
+    b.disabled = true;
+    try { await fn(); } catch (e) { note(e.message,true); }
+    finally { b.disabled = false; update(); }
+  };
+  return b;
+}
+const title = element($('toolbar'),'b');
+element($('toolbar'),'span','','grow');
+const add = button('toolbar',tr('+ Правило','+ Rule'),()=>edit(-1));
+const json = button('toolbar',tr('Импорт / экспорт','Import / export'),()=>{
+  $('json').value = JSON.stringify({rules},null,2);
+  $('jsonBox').hidden = false;
+  update();
+});
+const refresh = button('toolbar',tr('Счётчики','Refresh counts'),async()=>{
+  counts = await fairway.call('counts');
+  draw();
+});
+const save = button('toolbar',tr('Применить','Apply'),async()=>{
+  if (!fairway.saveSettings) throw Error(tr('Обновите Fairway или сохраните JSON в настройках ниже.','Update Fairway or save the JSON in Settings below.'));
+  $('toolbar').inert = list.inert = true;
+  try {
+    if (!await fairway.saveSettings({rules})) return;
+    dirty = false;
+    counts = [];
+    draw();
+    note(tr('Правила сохранены. Плагин перезапускается.','Rules saved. Restarting the plugin.'));
+  } finally { $('toolbar').inert = list.inert = false; }
+},'main');
+$('help').textContent = tr(
+  'Применяются все совпадения. Сначала * (все домены), затем *.example.com (только поддомены), затем точное имя. При одной маске действует порядок строк. В пути * включает и вложенные пути.',
+  'All matches run. First * (all domains), then *.example.com (subdomains only), then exact names. Ties follow row order. In paths * also matches nested paths.');
+$('foot').textContent = tr('Счётчики показывают совпадения с запуска плагина. HTTPS требует расшифровки. При сбое плагина трафик проходит без его правок.',
+  'Counts show matches since plugin startup. HTTPS requires decryption. If a hook fails, traffic passes without its edits.');
+function update() {
+  const busy = !form.hidden || !$('jsonBox').hidden;
+  save.disabled = !dirty || busy;
+  add.disabled = json.disabled = !ready || busy;
+  refresh.disabled = !ready || dirty || busy;
+  list.inert = busy;
+  title.textContent = tr('Правила','Rules') + ' · ' + rules.length + (dirty ? tr(' · есть изменения',' · unsaved') : '');
+}
+function changed() {
+  dirty = true;
+  counts = [];
+  note(tr('Нажмите «Применить», чтобы сохранить изменения.','Click Apply to save changes.'));
+  draw();
+}
+function field(key,label,options,placeholder,wide=false) {
+  const wrap = element($('fields'),'label',label,wide?'wide':'');
+  const el = fields[key] = element(wrap,options?'select':'input');
+  el.name = key;
+  if (options) for (const [k,v] of Object.entries(options)) el.add(new Option(v,k));
+  else el.placeholder = placeholder || '';
+  el.onchange = showFields;
+}
+field('domain',tr('Домен','Domain'),null,'*.example.com');
+field('exclude',tr('Исключить домены','Exclude domains'),null,'a.test, *.b.test',true);
+field('path',tr('Путь без параметров','Path without query'),null,'/v1/*');
+field('side',tr('Направление','Direction'),sides);
+field('method',tr('Метод запроса','Request method'),null,tr('Любой','Any'));
+field('status',tr('Статус ответа','Response status'),null,'200 / 2xx');
+field('condition',tr('Условие','Condition'),conditions);
+field('when',tr('Проверить заголовок','Check header'),null,'Content-Type');
+field('match',tr('Искомое значение','Match value'),null,'application/json');
+field('action',tr('Действие','Action'),actions);
+field('header',tr('Заголовок','Header'),null,'X-Debug');
+field('value',tr('Новое значение','New value'),null,'',true);
+fields.domain.required = fields.header.required = true;
+function showFields() {
+  const cond = fields.condition.value;
+  for (const [key,visible] of Object.entries({
+    status:fields.side.value==='response', when:!!cond, match:['contains','equals'].includes(cond),
+    value:fields.action.value!=='delete'
+  })) fields[key].disabled = fields[key].parentElement.hidden = !visible;
+  fields.when.required = !!cond;
+}
+function edit(index) {
+  editing = index;
+  const r = rules[index] || {domain:'*',path:'*',side:'request',action:'delete'};
+  for (const [k,el] of Object.entries(fields)) el.value = r[k] || '';
+  form.hidden = false;
+  note();
+  showFields();
+  update();
+  fields.domain.focus();
+}
+const done = element($('controls'),'button',tr('Готово','Done'),'main');
+button('controls',tr('Отмена','Cancel'),()=>{form.hidden = true; note();});
+form.onsubmit = async event => {
+  event.preventDefault();
+  done.disabled = true;
+  const r = {enabled:rules[editing]?.enabled ?? true};
+  for (const [key,el] of Object.entries(fields))
+    if (!el.disabled) r[key] = ['value','match'].includes(key) ? el.value : el.value.trim();
+  const next = rules.slice();
+  next[editing<0 ? next.length : editing] = r;
+  form.inert = true;
+  try {
+    rules = (await fairway.call('validate',{rules:next})).rules || [];
+    form.hidden = true;
+    changed();
+  } catch(e) { note(e.message,true); }
+  finally { done.disabled = form.inert = false; }
+};
+button('jsonActions',tr('Выделить JSON','Select JSON'),()=>{ $('json').focus(); $('json').select(); });
+button('jsonActions',tr('Заменить черновик','Replace draft'),async()=>{
+  const data = JSON.parse($('json').value);
+  if (!Array.isArray(data?.rules)) throw Error(tr('Ожидается объект с массивом rules','Expected an object with a rules array'));
+  rules = (await fairway.call('validate',data)).rules || [];
+  $('jsonBox').hidden = true;
+  changed();
+},'main');
+button('jsonActions',tr('Закрыть','Close'),()=>{ $('jsonBox').hidden = true; note(); });
+function draw() {
+  update();
+  list.replaceChildren();
+  if (!rules.length) {
+    element(list,'div',tr('Правил пока нет. Заголовки не изменяются.','No rules yet. Headers pass unchanged.')).id='empty';
+    return;
+  }
+  const table = element(list,'table');
+  const head = element(element(table,'thead'),'tr');
+  for (const label of [tr('Вкл.','On'),tr('Домен и путь','Domain and path'),tr('Условия','Conditions'),
+    tr('Правка','Edit'),tr('Совпадения','Matches'),'']) element(head,'th',label);
+  const body = element(table,'tbody');
+  rules.forEach((r,i)=>{
+    const row = element(body,'tr',undefined,r.enabled?'':'off');
+    const on = element(element(row,'td'),'input');
+    on.type='checkbox';
+    on.setAttribute('aria-label',tr('Правило ','Rule ')+(i+1));
+    on.checked=r.enabled;
+    on.onchange=()=>{ r.enabled=on.checked; changed(); };
+    const scope = element(row,'td');
+    element(scope,'b',r.domain);
+    element(scope,'small',r.path||'*');
+    if(r.exclude) element(scope,'small',tr('Кроме ','Except ')+r.exclude);
+    const cond = element(row,'td',[sides[r.side],r.method,r.status].filter(Boolean).join(' · '));
+    if(r.when) element(cond,'small',[r.when,conditions[r.condition],r.match].filter(Boolean).join(' '));
+    const action = element(row,'td',actions[r.action]+' ');
+    element(action,'code',r.header);
+    if(r.action!=='delete') element(action,'small',r.value || '');
+    element(row,'td',dirty?'—':(counts[i]??0));
+    const buttons = element(row,'td');
+    for (const delta of [-1,1]) {
+      const j = i + delta;
+      const b = button(buttons,delta===1?'↓':'↑',()=>{
+        [rules[i],rules[j]]=[rules[j],rules[i]];
+        changed();
+      },'move');
+      b.disabled = j<0 || j>=rules.length;
+      b.title = delta===1 ? tr('Ниже','Down') : tr('Выше','Up');
+    }
+    button(buttons,tr('Изменить','Edit'),()=>edit(i));
+    button(buttons,'×',()=>{rules.splice(i,1);changed();},'remove').title=tr('Удалить правило','Remove rule');
+  });
+}
+async function load() {
+  if (ready) return;
+  try {
+    rules = (await fairway.call('settings')).rules || [];
+    ready = true;
+    note();
+    draw();
+    try { counts = await fairway.call('counts'); if(!dirty) draw(); } catch {}
+  } catch(e) {
+    note(e.message,true);
+    setTimeout(load,3000);
+  }
+}
+update();
+load();
+</script>

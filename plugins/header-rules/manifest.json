@@ -1,0 +1,24 @@
+{
+  "name": "header-rules",
+  "version": "0.1.0",
+  "title": "Header Rules",
+  "description": "Remove, set or append request and response headers by domain, path and conditions.",
+  "i18n": {
+    "ru": {
+      "title": "Правила заголовков",
+      "description": "Удаление, замена и добавление заголовков запросов и ответов по домену, пути и условиям."
+    }
+  },
+  "kind": "hook",
+  "permissions": [
+    "requests"
+  ],
+  "hooks": {
+    "domains": [
+      "*"
+    ],
+    "request": true,
+    "response": true,
+    "body": false
+  }
+}
