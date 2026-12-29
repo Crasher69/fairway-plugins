@@ -1,0 +1,15 @@
+{
+  "name": "http-cache",
+  "version": "0.1.0",
+  "title": "HTTP Cache",
+  "description": "Disk cache and local response overrides for HTTP and decrypted HTTPS.",
+  "i18n": {
+    "ru": {
+      "title": "HTTP Cache",
+      "description": "Дисковый кэш и подстановка локальных ответов для HTTP и расшифрованного HTTPS."
+    }
+  },
+  "kind": "hook",
+  "permissions": ["requests", "cache"],
+  "hooks": { "domains": ["*"], "cache": true }
+}

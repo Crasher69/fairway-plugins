@@ -1,0 +1,1023 @@
+<!doctype html>
+<html lang="ru">
+  <head>
+    <meta charset="utf-8" />
+    <style>
+      * {
+        box-sizing: border-box;
+      }
+      :root {
+        --accent: #11664f;
+        --soft: #e6f4ee;
+        --ink: #172e36;
+        --muted: #60737d;
+        --line: #dbe4e6;
+        --card: #f5f8f9;
+        --bg: white;
+        --red: #b13131;
+      }
+      [data-theme='dark'] {
+        --accent: #6fdfb7;
+        --soft: #193e35;
+        --ink: #e0e9ed;
+        --muted: #9bb0ba;
+        --line: #35454e;
+        --card: #1d2b34;
+        --bg: #16222b;
+        --red: #ff9999;
+      }
+      body {
+        margin: 0;
+        padding: 12px;
+        color: var(--ink);
+        font:
+          14px/1.45 system-ui,
+          sans-serif;
+      }
+      .row,
+      nav,
+      .check {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        flex-wrap: wrap;
+      }
+      nav {
+        border-bottom: 1px solid var(--line);
+        margin: 14px 0;
+      }
+      nav button {
+        border: 0;
+        border-bottom: 3px solid transparent;
+        border-radius: 0;
+        padding: 10px 12px;
+      }
+      nav .active {
+        color: var(--accent);
+        border-bottom-color: currentColor;
+      }
+      .grow {
+        flex: 1;
+      }
+      input,
+      select,
+      textarea,
+      button {
+        font: inherit;
+        border: 1px solid var(--line);
+        border-radius: 7px;
+        padding: 8px 10px;
+        color: inherit;
+        background: var(--bg);
+        min-width: 0;
+        max-width: 100%;
+      }
+      button {
+        font-weight: 550;
+        cursor: pointer;
+        background: transparent;
+        white-space: nowrap;
+      }
+      button:hover,
+      .tag {
+        background: var(--soft);
+        color: var(--accent);
+      }
+      button.primary {
+        color: var(--bg);
+        background: var(--accent);
+        border-color: transparent;
+      }
+      button.danger,
+      #error {
+        color: var(--red);
+      }
+      button:disabled {
+        opacity: 0.42;
+        cursor: default;
+      }
+      input[type='checkbox'] {
+        accent-color: var(--accent);
+        width: 17px;
+        height: 17px;
+        margin: 0;
+      }
+      label {
+        display: grid;
+        gap: 5px;
+        font-weight: 550;
+        min-width: 0;
+      }
+      label input,
+      label select,
+      textarea {
+        font-weight: 400;
+      }
+      small,
+      p,
+      .muted,
+      th {
+        font-size: 13px;
+        color: var(--muted);
+        font-weight: 400;
+      }
+      h3,
+      h4,
+      p {
+        margin: 9px 0;
+      }
+      .metrics {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(125px, 1fr));
+        gap: 10px;
+      }
+      .metrics div,
+      .panel {
+        background: var(--card);
+        border-radius: 10px;
+        padding: 14px;
+      }
+      .metrics b {
+        display: block;
+        font-size: 21px;
+        font-variant-numeric: tabular-nums;
+      }
+      .panel {
+        margin: 10px 0;
+      }
+      .grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+        gap: 12px;
+        margin: 12px 0;
+      }
+      .tag {
+        display: inline-block;
+        padding: 3px 8px;
+        border-radius: 6px;
+        font-size: 12px;
+        font-weight: 600;
+      }
+      table {
+        width: 100%;
+        border-collapse: collapse;
+        text-align: left;
+      }
+      td,
+      th {
+        padding: 10px 6px;
+        border-bottom: 1px solid var(--line);
+        overflow-wrap: anywhere;
+        max-width: 390px;
+      }
+      td button {
+        padding: 5px 8px;
+      }
+      td small {
+        display: block;
+        margin-top: 3px;
+      }
+      tr:hover td {
+        background: var(--card);
+      }
+      td:last-child {
+        white-space: nowrap;
+      }
+      [draggable='true'] {
+        cursor: grab;
+      }
+      .drag {
+        outline: 2px solid var(--accent);
+      }
+      .scroll {
+        overflow: auto;
+        max-height: 680px;
+        margin-top: 10px;
+      }
+      .condition {
+        margin: 7px 0;
+      }
+      .condition input {
+        flex: 1;
+        min-width: 140px;
+      }
+      textarea,
+      pre,
+      code {
+        font:
+          13px/1.5 ui-monospace,
+          Consolas,
+          monospace;
+        white-space: pre-wrap;
+        overflow-wrap: anywhere;
+      }
+      textarea {
+        width: 100%;
+      }
+      pre {
+        max-height: 220px;
+        overflow: auto;
+      }
+      [hidden] {
+        display: none !important;
+      }
+      #notice {
+        color: var(--accent);
+      }
+      #notice,
+      #error {
+        overflow-wrap: anywhere;
+      }
+    </style>
+  </head>
+  <body>
+    <div id="metrics" class="metrics"></div>
+    <nav id="tabs"></nav>
+    <div role="alert" id="error"></div>
+    <div role="status" id="notice"></div>
+    <section id="rules">
+      <div class="row">
+        <button id="add" class="primary">＋ Добавить правило</button><button id="check">Проверить URL</button
+        ><span class="grow"></span><button id="reload">Обновить</button
+        ><button class="danger" id="clear">Очистить кэш</button>
+      </div>
+      <div id="probe" class="panel" hidden>
+        <div class="row">
+          <select id="testMethod">
+            <option>GET</option>
+            <option>POST</option>
+            <option>HEAD</option></select
+          ><input id="url" type="url" class="grow" placeholder="https://example.com/images/logo.png?v=123" /><button
+            id="test"
+          >
+            Проверить
+          </button>
+        </div>
+        <pre id="result"></pre>
+      </div>
+      <p>
+        Срабатывает первое подходящее правило. Перетащите строку или используйте стрелки, чтобы изменить порядок.
+      </p>
+      <div id="ruleList" class="scroll"></div>
+    </section>
+    <section id="objects" hidden>
+      <div class="row">
+        <input class="grow" type="search" id="search" placeholder="URL, файл или MIME-тип" /><select
+          id="ruleFilter"
+        ></select
+        ><select id="domain"></select
+        ><button id="refreshList">Обновить</button><button id="purge" class="danger">Очистить выборку</button>
+      </div>
+      <div id="entries" class="scroll"></div>
+      <div class="row">
+        <button id="prev">← Назад</button><small id="range"></small><button id="next">Вперёд →</button>
+      </div>
+    </section>
+    <section id="statistics" hidden></section>
+    <section id="settings" hidden>
+      <div class="panel">
+        <div class="row">
+          <label>Лимит кэша, МиБ<input type="number" id="limit" min="1" max="1048576" /></label
+          ><button id="saveLimit" class="primary">Сохранить</button>
+        </div>
+        <p>
+          При заполнении первыми удаляются давно не использованные объекты. Закреплённые версии и локальные файлы
+          сохраняются.
+        </p>
+        <p>
+          Корень хранилища задаётся флагом Fairway <code>-http-cache</code>. Папка плагина —
+          <code>http-cache/</code>, внутри неё <code>objects/</code> и <code>local/</code>.
+        </p>
+      </div>
+    </section>
+    <section id="editor" class="panel" hidden>
+      <div class="row">
+        <h3 id="title" class="grow"></h3>
+        <label class="check"><input id="enabled" type="checkbox" />Включено</label
+        ><button id="cancel">Закрыть</button>
+      </div>
+      <div id="presetBox" hidden>
+        <label>Создать из «Трафика»<select id="preset"></select></label>
+      </div>
+      <div class="grid">
+        <label>Название<input id="name" maxlength="120" /></label
+        ><label>Хост<input id="host" placeholder="* или *.example.com" /></label
+        ><label
+          >Метод<select id="method">
+            <option>GET</option>
+            <option>POST</option>
+            <option>HEAD</option>
+            <option>PUT</option>
+            <option>PATCH</option>
+            <option>DELETE</option>
+            <option>*</option>
+          </select></label
+        >
+      </div>
+      <h4>Условия</h4>
+      <div id="conditions"></div>
+      <div class="row"><button id="plus">＋ Условие</button><button id="minus">＋ Исключение</button></div>
+      <p>
+        Все условия должны совпасть. Любое исключение пропускает правило. Для маски используйте *, для расширений —
+        .js|.css|.woff2.
+      </p>
+      <div class="grid">
+        <label
+          >Действие<select id="action">
+            <option value="cache">Кэшировать ответ</option>
+            <option value="local">Подставлять локальный файл</option>
+            <option value="bypass">Не кэшировать</option>
+          </select></label
+        >
+        <label id="storageBox"
+          >Хранение<select id="storage">
+            <option value="folder">Папка</option>
+            <option value="file">Один файл для точного URL</option>
+          </select></label
+        >
+        <label id="folderBox">Папка в objects/<input id="folder" placeholder="mercedes/drawings" /></label>
+        <label id="fileBox"><span id="fileLabel"></span><input id="file" placeholder="etka/UserInfo.xml" /></label>
+      </div>
+      <div id="policy">
+        <div class="grid">
+          <label
+            >TTL в секундах · 0 = бессрочно<input id="ttl" type="number" min="0" max="3153600000" list="periods"
+          /></label>
+          <datalist id="periods">
+            <option value="0">Бессрочно</option>
+            <option value="180">3 минуты</option>
+            <option value="3600">1 час</option>
+            <option value="86400">Сутки</option>
+          </datalist>
+          <label
+            >Параметры URL<select id="query">
+              <option value="all">Учитывать все</option>
+              <option value="ignore">Игнорировать указанные</option>
+              <option value="only">Только указанные</option>
+              <option value="none">Игнорировать все</option>
+            </select></label
+          >
+          <label id="paramsBox">Имена через запятую<input id="params" placeholder="timestamp, rnd" /></label>
+          <label>Тип ответа начинается с<input id="content" placeholder="image/ или application/json" /></label>
+        </div>
+        <div class="grid">
+          <label class="check"><input type="checkbox" id="headers" />Сохранять заголовки</label>
+          <label class="check"><input type="checkbox" id="session" />Разделять по Cookie и Authorization</label>
+          <label class="check"><input type="checkbox" id="stale" />Старая копия при сбое сайта</label>
+          <label class="check"><input type="checkbox" id="background" />Обновлять в фоне</label>
+        </div>
+        <p>
+          Только непустые полные GET 200. По умолчанию запросы с Cookie или Authorization пропускаются. Для сессий
+          фоновая загрузка отключена. Не исключайте параметры, от которых зависит доступ к данным.
+        </p>
+      </div>
+      <div id="localBox" hidden>
+        <label>Content-Type ответа<input id="localType" placeholder="Автоматически по расширению"></label>
+        <p>
+          Файл берётся из local/ на сервере. Можно указать существующий файл или загрузить новый. Пустая подстановка
+          допустима. При отсутствии файла запрос уйдёт на сайт.
+        </p>
+        <div class="row">
+          <input type="file" id="upload" /><button id="openLocal">Открыть файл</button
+          ><button id="newText">Создать текст</button><button id="unlink" class="danger">Удалить файл</button>
+        </div>
+        <textarea rows="7" id="localText" hidden spellcheck="false"></textarea>
+        <p id="uploadHint"></p>
+      </div>
+      <div class="row">
+        <button class="primary" id="save">Сохранить правило</button><button id="back">Отмена</button>
+      </div>
+    </section>
+    <section class="panel" id="preview" hidden>
+      <div class="row">
+        <h3 class="grow">Сохранённый ответ</h3>
+        <button id="closePreview">Закрыть</button>
+      </div>
+      <pre id="metadata"></pre>
+      <textarea rows="12" spellcheck="false" id="text"></textarea>
+      <div class="row">
+        <button id="edit" class="primary">Сохранить тело</button><button id="download">Скачать</button
+        ><button id="freeze"></button><button id="refresh">Обновить с сайта</button
+        ><button id="delete" class="danger">Удалить</button>
+      </div>
+    </section>
+    <script>
+      'use strict';
+      const $ = (id) => document.getElementById(id);
+      const esc = (v) =>
+        String(v ?? '').replace(
+          /[&<>"']/g,
+          (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c],
+        );
+      const size = (n) => {
+        let i = 0;
+        while (n >= 1024 && i < 4) {
+          i++;
+          n /= 1024;
+        }
+        return +n.toFixed(1) + ' ' + ['Б', 'КиБ', 'МиБ', 'ГиБ', 'ТиБ'][i];
+      };
+      const duration = (s) =>
+        s >= 86400
+          ? Math.floor(s / 86400) + ' д'
+          : s >= 3600
+            ? Math.floor(s / 3600) + ' ч'
+            : s >= 60
+              ? Math.floor(s / 60) + ' мин'
+              : s + ' с';
+      const api = (method, p = {}) => fairway.call('$cache.' + method, p);
+      const bytes = (s) => Uint8Array.from(atob(s || ''), (c) => c.charCodeAt(0));
+      function encode(a) {
+        if (a.length > 524288)
+          throw Error(
+            'Для загрузки и изменения в панели лимит 512 КиБ. Большой файл можно положить в local/ на сервере.',
+          );
+        let text = '';
+        for (let i = 0; i < a.length; i += 16384) text += String.fromCharCode(...a.subarray(i, i + 16384));
+        return btoa(text);
+      }
+      const decode = (s) => new TextDecoder('utf-8', { fatal: true }).decode(bytes(s));
+      function opt(items, value) {
+        return Object.entries(items)
+          .map(
+            ([v, k]) =>
+              '<option value="' + esc(v) + '" ' + (v === value ? 'selected' : '') + '>' + esc(k) + '</option>',
+          )
+          .join('');
+      }
+      function table(headers, rows) {
+        return rows.length
+          ? '<table><thead><tr>' +
+              headers.map((k) => '<th>' + k + '</th>').join('') +
+              '</tr></thead><tbody>' +
+              rows.join('') +
+              '</tbody></table>'
+          : '<p class="panel">Нет записей</p>';
+      }
+      function notify(text) {
+        $('notice').textContent = text;
+      }
+      function guard(fn) {
+        return async (ev) => {
+          try {
+            $('error').textContent = '';
+            notify('');
+            await fn(ev);
+          } catch (e) {
+            $('error').textContent = e.message || String(e);
+          }
+        };
+      }
+      const click = (id, fn) => ($(id).onclick = guard(fn));
+      const tabs = {
+        rules: 'Правила',
+        objects: 'Содержимое кэша',
+        statistics: 'Статистика',
+        settings: 'Настройки',
+      };
+      let cfg, data, editing, draft, selected, uploadData, drag;
+      const actions = { cache: 'Кэшировать', local: 'Локальный файл', bypass: 'Пропустить' };
+      const fields = {
+        url: 'Полный URL',
+        path: 'Путь',
+        uri: 'Путь + параметры',
+        extension: 'Расширение',
+        query: 'Строка запроса',
+        param: 'Параметр',
+      };
+      const ops = { eq: 'Равно', contains: 'Содержит', prefix: 'Начало', suffix: 'Окончание', glob: 'Маска' };
+      function show(id) {
+        for (const key of [...Object.keys(tabs), 'editor', 'preview']) $(key).hidden = key !== id;
+        for (const b of $('tabs').children) b.classList.toggle('active', b.dataset.id === id);
+      }
+      function ratio(c) {
+        return c.Requests ? ((100 * c.Hits) / c.Requests).toFixed(1) + '%' : '—';
+      }
+      let offset = 0,
+        revision = 0,
+        searchTimer;
+      async function reload() {
+        const current = ++revision;
+        const next = await api('list', { ...filters(), search: $('search').value, offset });
+        if (revision !== current) return;
+        data = next;
+        if (offset && offset >= data.Matched) {
+          offset = 0;
+          return reload();
+        }
+        const c = data.Total;
+        $('metrics').innerHTML = Object.entries({
+          'Размер кэша': size(c.Bytes),
+          Объектов: c.Count,
+          Попадания: ratio(c),
+          'Без обращения к сайту': c.Hits,
+          Сэкономлено: size(c.Saved),
+        })
+          .map(([k, v]) => '<div><small>' + k + '</small><b>' + v + '</b></div>')
+          .join('');
+        $('limit').value = cfg.limit;
+        $('ruleFilter').innerHTML = opt(
+          { '': 'Все правила', ...Object.fromEntries(cfg.rules.map((r) => [r.id, r.name])) },
+          $('ruleFilter').value,
+        );
+        $('domain').innerHTML = opt(
+          { '': 'Все домены', ...Object.fromEntries(Object.keys(data.Domains).map((k) => [k, k])) },
+          $('domain').value,
+        );
+        drawRules();
+        drawEntries();
+        drawStats();
+      }
+      async function persist(rules, limit = cfg.limit) {
+        if (!(await fairway.saveSettings({ rules, limit }))) return false;
+        cfg = { rules, limit };
+        show('rules');
+        await reload();
+        notify('Настройки сохранены');
+        return true;
+      }
+      function drawRules() {
+        $('ruleList').innerHTML = table(
+          ['Вкл.', 'Правило / хост', 'Условия', 'Действие', 'TTL', 'Размер', 'HIT', ''],
+          cfg.rules.map((r, i) => {
+            const s = data.Rules[r.id] || {};
+            const cond = (r.conditions || [])
+              .map((c) => (c.exclude ? '− ' : '') + fields[c.field] + ' · ' + c.value)
+              .join(' · ');
+            return (
+              '<tr draggable="true" data-i="' +
+              i +
+              '"><td><input aria-label="Включено" data-do="toggle" type="checkbox" ' +
+              (r.enabled ? 'checked' : '') +
+              '></td><td><button data-do="edit">' +
+              esc(r.name) +
+              '</button><small>' +
+              esc(r.host) +
+              '</small></td><td>' +
+              esc(cond || 'Все пути') +
+              '</td><td><span class="tag">' +
+              actions[r.action] +
+              '</span><small>' +
+              esc(r.file || r.folder) +
+              '</small></td><td>' +
+              (r.action !== 'cache' ? '—' : r.ttl ? r.ttl + ' с' : '∞') +
+              '</td><td>' +
+              size(s.Bytes || 0) +
+              '</td><td>' +
+              (s.Hits || 0) +
+              '</td><td><button data-do="up" title="Выше">↑</button> <button data-do="down" title="Ниже">↓</button> <button data-do="clear" title="Очистить кэш правила">Очистить</button> <button data-do="delete" class="danger" title="Удалить правило">×</button></td></tr>'
+            );
+          }),
+        );
+      }
+      function move(i, j) {
+        if (j === i || j < 0 || j >= cfg.rules.length) return;
+        const rules = cfg.rules.slice();
+        rules.splice(j, 0, ...rules.splice(i, 1));
+        return persist(rules);
+      }
+      $('ruleList').ondragstart = (e) => {
+        drag = Number(e.target.closest('tr').dataset.i);
+        e.dataTransfer.setData('text/plain', String(drag));
+      };
+      $('ruleList').ondragover = (e) => e.preventDefault();
+      $('ruleList').ondrop = guard((e) => {
+        e.preventDefault();
+        const row = e.target.closest('tr[data-i]');
+        if (row && drag != null) return move(drag, Number(row.dataset.i));
+      });
+      $('ruleList').ondragend = () => (drag = null);
+      click('ruleList', async (e) => {
+        const op = e.target.dataset.do;
+        if (!op) return;
+        const i = Number(e.target.closest('tr').dataset.i),
+          rules = cfg.rules.slice(),
+          r = rules[i];
+        if (op === 'edit') return editor(i);
+        if (op === 'up' || op === 'down') return move(i, i + (op === 'up' ? -1 : 1));
+        if (op === 'clear') return purge({ rule: r.id });
+        if (op === 'delete') rules.splice(i, 1);
+        if (op === 'toggle') rules[i] = { ...r, enabled: !r.enabled };
+        try {
+          await persist(rules);
+        } finally {
+          drawRules();
+        }
+      });
+      function condition(c) {
+        const row = document.createElement('div');
+        row.className = 'row condition';
+        row.dataset.exclude = c.exclude ? '1' : '';
+        row.innerHTML =
+          '<span class="tag">' +
+          (c.exclude ? 'Кроме' : 'И') +
+          '</span><select>' +
+          opt(fields, c.field) +
+          '</select><select>' +
+          opt(ops, c.op) +
+          '</select><input placeholder="Значение" value="' +
+          esc(c.value) +
+          '"><button>×</button>';
+        const [field, op] = row.querySelectorAll('select');
+        field.onchange = () => {
+          op.hidden = ['extension', 'param'].includes(field.value);
+          if (op.hidden) op.value = 'eq';
+          row.querySelector('input').placeholder = field.value === 'param' ? 'ключ или ключ=значение' : 'Значение';
+        };
+        field.onchange();
+        row.lastChild.onclick = () => row.remove();
+        $('conditions').append(row);
+      }
+      function update() {
+        const local = $('action').value === 'local',
+          cache = $('action').value === 'cache';
+        $('policy').hidden = $('storageBox').hidden = !cache;
+        $('localBox').hidden = !local;
+        $('folderBox').hidden = !cache || $('storage').value === 'file';
+        $('fileBox').hidden = !local && (!cache || $('storage').value === 'folder');
+        $('fileLabel').textContent = local ? 'Файл в local/' : 'Файл в objects/';
+        $('paramsBox').hidden = !['ignore', 'only'].includes($('query').value);
+        $('background').disabled = $('session').checked;
+      }
+      for (const k of ['action', 'storage', 'query', 'session']) $(k).onchange = update;
+      const textKeys = ['name', 'host', 'method', 'action', 'folder', 'file', 'ttl', 'query', 'params', 'content'];
+      const flags = ['enabled', 'headers', 'session', 'background', 'stale'];
+      function editor(i, defaults = {}) {
+        editing = i;
+        const r =
+          i < 0
+            ? {
+                host: '*',
+                method: 'GET',
+                enabled: true,
+                headers: true,
+                ttl: 0,
+                query: 'all',
+                action: 'cache',
+                ...defaults,
+              }
+            : cfg.rules[i];
+        $('title').textContent = i < 0 ? 'Новое правило' : 'Редактирование правила';
+        $('presetBox').hidden = !draft || i >= 0;
+        for (const k of textKeys) $(k).value = r[k] ?? '';
+        for (const k of flags) $(k).checked = !!r[k];
+        $('conditions').replaceChildren();
+        (r.conditions || []).forEach(condition);
+        $('localType').value = r.action === 'local' ? r.content || '' : '';
+        if (r.action === 'local') $('content').value = '';
+        $('storage').value = r.file ? 'file' : 'folder';
+        $('upload').value = '';
+        uploadData = null;
+        $('localText').hidden = true;
+        $('uploadHint').textContent = '';
+        update();
+        show('editor');
+      }
+      function preset() {
+        const u = new URL(draft.url),
+          kind = $('preset').value,
+          ext = u.pathname.split('/').pop().split('.').pop();
+        const path = u.pathname.slice(0, u.pathname.lastIndexOf('/') + 1);
+        const c =
+          kind === 'path'
+            ? { field: 'path', op: 'prefix', value: path }
+            : kind.startsWith('ext')
+              ? { field: 'extension', op: 'eq', value: '.' + ext }
+              : { field: 'url', op: 'eq', value: u.href };
+        const local = kind === 'local';
+        editor(-1, {
+          name:
+            u.hostname +
+            ' · ' +
+            (kind.startsWith('ext') ? '.' + ext : kind === 'path' ? path : u.pathname).slice(0, 70),
+          host: kind === 'extAll' ? '*' : u.hostname,
+          conditions: [c],
+          method: draft.method,
+          action: local ? 'local' : draft.method === 'GET' ? 'cache' : 'bypass',
+          file: local ? 'saved/' + Date.now() + '-' + (u.pathname.split('/').pop() || 'response.txt') : '',
+        });
+        if (local) {
+          uploadData = draft.body;
+          $('localType').value = draft.content || '';
+          $('uploadHint').textContent = 'Будет записан ответ из «Трафика» · ' + size(bytes(uploadData).length);
+        }
+      }
+      $('preset').onchange = preset;
+      click('add', () => {
+        draft = null;
+        editor(-1);
+      });
+      click('plus', () => condition({ field: 'path', op: 'contains' }));
+      click('minus', () => condition({ field: 'path', op: 'contains', exclude: true }));
+      for (const k of ['back', 'cancel']) click(k, () => show('rules'));
+      $('upload').onchange = guard(async () => {
+        const f = $('upload').files[0];
+        if (!f) return;
+        if (f.size > 524288) throw Error('Максимальный размер файла в панели 512 КиБ');
+        uploadData = encode(new Uint8Array(await f.arrayBuffer()));
+        $('localText').hidden = true;
+        if (!$('file').value) $('file').value = f.name;
+        $('uploadHint').textContent = 'Будет записан файл · ' + size(f.size);
+      });
+      click('openLocal', async () => {
+        const part = uploadData == null ? await api('local', { file: $('file').value }) : { data: uploadData };
+        if (part.more) throw Error('Файл больше 512 КиБ');
+        $('localText').value = decode(part.data);
+        $('localText').hidden = false;
+      });
+      click('newText', () => {
+        $('localText').value = '';
+        $('localText').hidden = false;
+      });
+      function approve(text) {
+        return new Promise((resolve) => {
+          const line = document.createElement('div');
+          line.className = 'row panel';
+          line.textContent = text;
+          for (const [label, ok] of [
+            ['Подтвердить', true],
+            ['Отмена', false],
+          ]) {
+            const b = document.createElement('button');
+            b.textContent = label;
+            b.className = ok ? 'danger' : '';
+            b.onclick = () => {
+              line.remove();
+              resolve(ok);
+            };
+            line.append(b);
+          }
+          $('error').after(line);
+          line.scrollIntoView({ block: 'nearest' });
+        });
+      }
+      click('unlink', async () => {
+        const file = $('file').value;
+        if (await approve('Удалить local/' + file + '?')) {
+          await api('unlink', { file });
+          notify('Файл удалён');
+        }
+      });
+      click('save', async () => {
+        const r = {
+          id:
+            editing < 0
+              ? 'r' + Array.from(crypto.getRandomValues(new Uint32Array(3))).join('')
+              : cfg.rules[editing].id,
+        };
+        for (const k of textKeys) r[k] = $(k).value.trim();
+        for (const k of flags) r[k] = $(k).checked;
+        if (r.action === 'local') r.content = $('localType').value.trim();
+        if (!r.name || !r.host) throw Error('Заполните название и хост');
+        if (!r.ttl || !$('ttl').checkValidity()) throw Error('Введите срок в секундах');
+        r.ttl = Number(r.ttl);
+        if (!$('fileBox').hidden && !r.file) throw Error('Укажите относительный путь к файлу');
+        if (r.action === 'cache' && r.method !== 'GET')
+          throw Error(
+            'Для автоматического кэша выберите GET. Для других методов доступны исключения и локальные файлы.',
+          );
+        if ($('folderBox').hidden) r.folder = '';
+        if ($('fileBox').hidden) r.file = '';
+        if (r.session) r.background = false;
+        r.conditions = Array.from($('conditions').children, (row) => {
+          const [field, op] = row.querySelectorAll('select');
+          return {
+            field: field.value,
+            op: op.value,
+            value: row.querySelector('input').value.trim(),
+            exclude: !!row.dataset.exclude,
+          };
+        });
+        const rules = cfg.rules.slice();
+        if (editing < 0) rules.unshift(r);
+        else rules[editing] = r;
+        const valid = await fairway.call('validate', { ...cfg, rules });
+        if (r.action === 'local') {
+          const data = $('localText').hidden ? uploadData : encode(new TextEncoder().encode($('localText').value));
+          if (data != null) {
+            if (!(await approve('Записать local/' + r.file + ' с заменой существующего файла?'))) return;
+            await api('upload', { file: r.file, data });
+          }
+        }
+        await persist(valid.rules || []);
+      });
+      click('check', () => {
+        $('probe').hidden = !$('probe').hidden;
+      });
+      click('test', async () => {
+        const url = $('url').value;
+        const { cache, matches } = await fairway.call('cache.plan', { method: $('testMethod').value, url });
+        const found = cache ? (await api('list', { url: new URL(url).href, rule: cache.id })).Items || [] : [];
+        $('result').textContent = cache
+          ? [
+              cache.name + ' · ' + actions[cache.action],
+              cache.key,
+              'TTL ' + (cache.ttl || '∞'),
+              ...found.map((e) => e.File + ' · ' + size(e.Size) + ' · HIT ' + e.Hits),
+              matches.length > 1 ? 'Ниже по приоритету — ' + matches.slice(1).join(', ') : '',
+            ]
+              .filter(Boolean)
+              .join('\n')
+          : 'Совпадений нет';
+      });
+      function filters() {
+        return { domain: $('domain').value, rule: $('ruleFilter').value };
+      }
+      function drawEntries() {
+        const { domain, rule } = filters(),
+          search = $('search').value.toLowerCase(),
+          now = Math.floor(Date.now() / 1000);
+        $('purge').disabled = !!search || !(domain || rule);
+        const items = data.Items || [];
+        $('prev').disabled = !offset;
+        $('next').disabled = offset + items.length >= data.Matched;
+        $('range').textContent = items.length
+          ? offset + 1 + '–' + (offset + items.length) + ' из ' + data.Matched
+          : '0';
+        $('entries').innerHTML = table(
+          ['Ресурс', 'Размер', 'Возраст', 'Осталось', 'HIT', ''],
+          items.map((e) => {
+            const age = Math.max(0, now - e.Stored);
+            return (
+              '<tr><td>' +
+              esc(e.URL) +
+              '<small>' +
+              esc(e.Name) +
+              ' · ' +
+              esc(e.Headers['Content-Type'][0]) +
+              '</small></td><td>' +
+              size(e.Size) +
+              '</td><td>' +
+              duration(age) +
+              '</td><td>' +
+              (e.Frozen ? 'Закреплён' : e.Expired ? '0' : e.TTL ? duration(Math.max(0, e.TTL - age)) : '∞') +
+              '</td><td>' +
+              e.Hits +
+              '</td><td><button data-id="' +
+              esc(e.ID) +
+              '">Открыть</button></td></tr>'
+            );
+          }),
+        );
+      }
+      $('search').oninput =
+        $('ruleFilter').onchange =
+        $('domain').onchange =
+          () => {
+            offset = 0;
+            clearTimeout(searchTimer);
+            $('purge').disabled = true;
+            searchTimer = setTimeout(guard(reload), 220);
+          };
+      click('next', () => {
+        offset += 100;
+        return reload();
+      });
+      click('prev', () => {
+        offset = Math.max(0, offset - 100);
+        return reload();
+      });
+      click('entries', async (ev) => {
+        const id = ev.target.dataset.id;
+        if (!id) return;
+        selected = data.Items.find((e) => e.ID === id);
+        const part = await api('read', { id, decoded: true });
+        $('metadata').textContent =
+          selected.URL + '\nobjects/' + selected.File + '\n' + JSON.stringify(part.headers, null, 2);
+        $('freeze').textContent = selected.Frozen ? 'Открепить' : 'Закрепить';
+        $('refresh').disabled = selected.Frozen;
+        try {
+          if (!/^(text\/|.*(json|xml|javascript|svg))/i.test(part.headers['Content-Type']?.[0] || 'text/plain'))
+            throw Error('binary');
+          $('text').value = decode(part.data);
+          $('text').readOnly = $('edit').disabled = part.more;
+          if (part.more) notify('Показаны первые 512 КиБ');
+        } catch {
+          $('text').value = 'Двоичный файл';
+          $('text').readOnly = $('edit').disabled = true;
+        }
+        show('preview');
+      });
+      click('download', async () => {
+        let offset = 0,
+          parts = [];
+        for (;;) {
+          const res = await api('read', { id: selected.ID, offset }),
+            a = bytes(res.data);
+          parts.push(a);
+          offset += a.length;
+          if (!res.more) break;
+        }
+        const a = document.createElement('a');
+        a.href = URL.createObjectURL(new Blob(parts));
+        a.download = selected.File.split('/').pop();
+        a.click();
+        setTimeout(() => URL.revokeObjectURL(a.href), 30000);
+      });
+      async function objects() {
+        await reload();
+        show('objects');
+      }
+      click('closePreview', objects);
+      click('edit', async () => {
+        if (!(await approve('Заменить тело в кэше?'))) return;
+        await api('edit', { id: selected.ID, data: encode(new TextEncoder().encode($('text').value)) });
+        await objects();
+      });
+      click('freeze', async () => {
+        await api('freeze', { id: selected.ID, frozen: !selected.Frozen });
+        await objects();
+      });
+      click('refresh', async () => {
+        const status = await api('refresh', { id: selected.ID });
+        await objects();
+        notify(
+          status === 'queued'
+            ? 'Обновление запрошено. Если вариант не совпадёт, он обновится при следующем запросе.'
+            : 'Обновится при следующем запросе сессии.',
+        );
+      });
+      async function purge(q) {
+        if (!(await approve('Удалить выбранные объекты, включая закреплённые?'))) return;
+        await api('purge', q);
+        await reload();
+        notify('Кэш очищен');
+      }
+      click('delete', async () => {
+        await purge({ id: selected.ID });
+        show('objects');
+      });
+      click('purge', () => purge(filters()));
+      click('clear', () => purge({ all: true }));
+      function drawStats() {
+        $('statistics').innerHTML =
+          '<p>Запросы и экономия за время работы Fairway. Объём и количество по текущему содержимому диска.</p>' +
+          ['Rules', 'Domains']
+            .map(
+              (k) =>
+                '<div class="scroll">' +
+                table(
+                  [k === 'Rules' ? 'Правило' : 'Домен', 'Запросы', 'HIT', 'Доля', 'Экономия', 'Объектов', 'Размер'],
+                  Object.entries(data[k]).map(
+                    ([id, c]) =>
+                      '<tr><td>' +
+                      esc(k === 'Rules' ? cfg.rules.find((r) => r.id === id)?.name || id : id) +
+                      '</td><td>' +
+                      c.Requests +
+                      '</td><td>' +
+                      c.Hits +
+                      '</td><td>' +
+                      ratio(c) +
+                      '</td><td>' +
+                      size(c.Saved) +
+                      '</td><td>' +
+                      c.Count +
+                      '</td><td>' +
+                      size(c.Bytes) +
+                      '</td></tr>',
+                  ),
+                ) +
+                '</div>',
+            )
+            .join('');
+      }
+      click('saveLimit', async () => {
+        const limit = Number($('limit').value);
+        if (!Number.isInteger(limit) || limit < 1 || limit > 1048576) throw Error('Допустимо от 1 до 1048576 МиБ');
+        if (await persist(cfg.rules, limit)) {
+          await api('limit', { limit });
+          await reload();
+        }
+      });
+      click('reload', reload);
+      click('refreshList', reload);
+      for (const [id, title] of Object.entries(tabs)) {
+        const b = document.createElement('button');
+        b.dataset.id = id;
+        b.textContent = title;
+        b.onclick = guard(async () => {
+          show(id);
+          await reload();
+        });
+        $('tabs').append(b);
+      }
+      guard(async () => {
+        cfg = await fairway.call('settings');
+        cfg.rules = cfg.rules || [];
+        show('rules');
+        await reload();
+        draft = await api('draft');
+        if (draft) {
+          const presets = { exact: 'Только этот URL', path: 'Все запросы к папке' };
+          if (/\.[^/]+$/.test(new URL(draft.url).pathname)) {
+            presets.ext = 'Расширение на этом домене';
+            presets.extAll = 'Расширение на всех доменах';
+          }
+          if (draft.body) presets.local = 'Сохранить текущий ответ и подставлять локально';
+          $('preset').innerHTML = opt(presets, 'exact');
+          preset();
+        }
+      })();
+    </script>
+  </body>
+</html>

@@ -7,6 +7,7 @@
 
 | Плагин | Вид | Что делает |
 |---|---|---|
+| [http-cache](plugins/http-cache) | hook | Дисковый HTTP-кэш и локальные ответы с правилами по домену, URL, пути и расширению |
 | [header-rules](plugins/header-rules) | hook | Правила заголовков запросов и ответов с масками, исключениями и условиями |
 | [hello](plugins/hello) | base | Пишет в лог число прокси, показывает его на своей странице в панели |
 | [spaceproxy](plugins/spaceproxy) | base | Держит в конфиге прокси из аккаунта spaceproxy.net: добавляет активные (уже добавленный руками прокси с тем же адресом забирает себе), убирает истёкшие и удалённые, продлевает со своей страницы |
@@ -58,7 +59,7 @@ GOOS=wasip1 GOARCH=wasm go get github.com/Crasher69/fairway/plugin-sdk@main
 (файлы с вызовами SDK помечены `//go:build wasip1`):
 
 ```
-go test ./internal/... ./plugins/spaceproxy/ ./plugins/proxy6/ ./plugins/proxys/ ./plugins/proxy-store/ ./plugins/header-rules/
+go test ./internal/... ./plugins/spaceproxy/ ./plugins/proxy6/ ./plugins/proxys/ ./plugins/proxy-store/ ./plugins/header-rules/ ./plugins/http-cache/
 ```
 
 ## Новый плагин
